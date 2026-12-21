@@ -40,6 +40,12 @@ private fun readRules(path: String): List<PurchasePriceRule> {
         catch (_: SerializationException) { throw UsageError("$path must be a JSON array of rules: {\"allOf\": [[\"term\"]], \"noneOf\": [\"term\"], \"price\": {\"amount\": \"3.00\", \"currency\": \"EUR\"}, \"name\": \"label\"}.") }
         catch (_: IllegalArgumentException) { throw UsageError("$path must be a JSON array of rules.") }
     if (rules.isEmpty()) throw UsageError("$path holds no rule.")
+    rules.forEachIndexed { index, rule ->
+        val number = index + 1
+        if (rule.allOf.isEmpty() || rule.allOf.any { group -> group.isEmpty() || group.any { it.isBlank() } }) throw UsageError("Rule $number of $path: allOf needs groups of terms, none empty.")
+        if (rule.noneOf?.any { it.isBlank() } == true) throw UsageError("Rule $number of $path: noneOf cannot hold an empty term.")
+        parseMoney("The price of rule $number", rule.price.amount, rule.price.currency)
+    }
     return rules
 }
 

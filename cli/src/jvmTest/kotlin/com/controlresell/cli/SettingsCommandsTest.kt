@@ -87,6 +87,8 @@ class SettingsCommandsTest {
         assertEquals(ExitCode.USAGE, cli.run("notifications", "settings", "update").code)
         assertEquals(ExitCode.USAGE, cli.run("notifications", "settings", "update", "--switch", "SOLD_ITEM").code)
         assertEquals(ExitCode.USAGE, cli.run("notifications", "settings", "update", "--switch", "SOLD_ITEM=maybe").code)
+        assertEquals(ExitCode.USAGE, cli.run("notifications", "settings", "update", "--switch", "SOLD_ITEM=true", "--switch", "SOLD_ITEM=false").code)
+        assertEquals(ExitCode.USAGE, cli.run("notifications", "settings", "update", "--switch", "=true").code)
         assertEquals(ExitCode.USAGE, cli.run("notifications", "settings", "update", "--daily-recap-hour", "18").code)
         assertEquals(ExitCode.USAGE, cli.run("notifications", "settings", "update", "--no-accounts", "--account", "a_1").code)
         assertTrue(cli.requests.isEmpty())

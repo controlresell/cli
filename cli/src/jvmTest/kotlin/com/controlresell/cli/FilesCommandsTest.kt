@@ -83,6 +83,8 @@ class FilesCommandsTest {
         assertEquals(ExitCode.USAGE, cli.run("files", "import").code)
         assertEquals(ExitCode.USAGE, cli.run("files", "import", "--url", "http://example.com/a.jpg").code)
         assertEquals(ExitCode.USAGE, cli.run("files", "import", "--url", "https://example.com/a.jpg", "--filename", "").code)
+        assertEquals(ExitCode.USAGE, cli.run("files", "import", "--url", "https://").code)
+        assertEquals(ExitCode.USAGE, cli.run("files", "import", "--url", "https://example.com/a.jpg", "--filename", "  ").code)
         assertTrue(cli.requests.isEmpty())
         cli.on(HttpMethod.Post, "/api/public/v1/files/import", status = 422, body = CliHarness.error("file_import_refused", "Refused"))
         assertEquals(ExitCode.REFUSED, cli.run("files", "import", "--url", "https://10.0.0.1/a.jpg").code)

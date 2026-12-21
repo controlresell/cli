@@ -125,7 +125,7 @@ cr items price-estimation simulate ITEM_ID [--brand-id N] [--color-id N ...] [--
 cr items update-listings ITEM_ID [--account ACCOUNT_ID ...] [--include-text] [--include-price] [--scheduled-at T]
 cr ai-photos list --item ITEM_ID
 cr ai-photos get AI_PHOTO_ID
-cr ai-photos create --item ITEM_ID --source-file FILE_ID --type TYPE [--instructions TEXT] [--background-id ID]
+cr ai-photos create --item ITEM_ID --source-file FILE_ID --type TYPE [--instructions TEXT] [--background-id ID] [--request-id UUID]
 cr ai-photos keep AI_PHOTO_ID
 cr ai-photos discard AI_PHOTO_ID
 cr ai-photos offer

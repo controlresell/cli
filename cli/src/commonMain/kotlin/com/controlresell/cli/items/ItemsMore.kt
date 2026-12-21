@@ -159,7 +159,7 @@ internal class PlatformListingPrice(private val environment: CliEnvironment) : S
     private val id by argument(help = "The item's identifier, a number.").long()
     private val platform by argument(help = "The marketplace: EBAY, ETSY, SHOPIFY, SUMUP, VINTED, VESTIAIRE or LEBONCOIN.")
     private val price by option("--price", help = "The price on this marketplace as a decimal number from 0.01 to 30000, such as 12.50.").required()
-    private val currency by option("--currency", help = "The currency of the price (default EUR; the item's currency).").default("EUR")
+    private val currency by option("--currency", help = "The currency of the price, the item's own (EUR by default; another one is refused).").default("EUR")
     private val json by option("--json", help = "Print the API's JSON response.").flag()
     override fun help(context: Context) =
         "Set the price of an item on one marketplace, on every account you have there: an account where the item is online gets its listing edited, " +

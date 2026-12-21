@@ -39,10 +39,11 @@ private class UpdateNotificationSettings(private val environment: CliEnvironment
     override fun help(context: Context) =
         "Change the notification settings; what you leave out keeps its value. Needs the items:write scope."
     override suspend fun run() {
+        if (switches.map { it.substringBefore('=') }.let { it.toSet().size != it.size }) throw UsageError("--switch is given twice for the same notification.")
         val parsed = switches.associate { value ->
             val at = value.indexOf('=')
             val state = value.substring(at + 1).lowercase()
-            if (at <= 0 || state !in setOf("true", "false")) throw UsageError("--switch must be NAME=true or NAME=false, such as SOLD_ITEM=false.")
+            if (at <= 0 || value.substring(0, at).isBlank() || state !in setOf("true", "false")) throw UsageError("--switch must be NAME=true or NAME=false, such as SOLD_ITEM=false.")
             value.substring(0, at) to (state == "true")
         }
         if (recapHour != null && recapHour !in RECAP_HOURS) throw UsageError("--daily-recap-hour must be 0, 20, 21, 22 or 23.")

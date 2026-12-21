@@ -47,6 +47,8 @@ class PurchasePricesCommandsTest {
         assertEquals(ExitCode.USAGE, cli.run("items", "purchase-prices", "simulate", "--rules", java.nio.file.Files.createTempDirectory("controlresell-cli-grid-").toString()).code)
         assertEquals(ExitCode.USAGE, cli.run("items", "purchase-prices", "simulate", "--rules", grid("not json")).code)
         assertEquals(ExitCode.USAGE, cli.run("items", "purchase-prices", "simulate", "--rules", grid("[]")).code)
+        assertEquals(ExitCode.USAGE, cli.run("items", "purchase-prices", "simulate", "--rules", grid("""[{"allOf":[],"price":{"amount":"3.00","currency":"EUR"}}]""")).code)
+        assertEquals(ExitCode.USAGE, cli.run("items", "purchase-prices", "simulate", "--rules", grid("""[{"allOf":[["shirt"]],"price":{"amount":"three","currency":"EUR"}}]""")).code)
         assertEquals(ExitCode.USAGE, cli.run("items", "purchase-prices", "simulate", "--rules", grid(), "--limit", "101").code)
         assertEquals(ExitCode.USAGE, cli.run("items", "purchase-prices", "apply", "--rules", grid(), "--item-id", "1", "--batch-size", "10").code)
         assertEquals(ExitCode.USAGE, cli.run("items", "purchase-prices", "apply", "--rules", grid(), "--batch-size", "501").code)
