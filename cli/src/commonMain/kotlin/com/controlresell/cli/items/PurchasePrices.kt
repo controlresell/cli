@@ -35,7 +35,7 @@ private fun readRules(path: String): List<PurchasePriceRule> {
     val file = path.toPath()
     val metadata = FileSystem.SYSTEM.metadataOrNull(file)
     if (metadata == null || !metadata.isRegularFile) throw UsageError("$path is not a file.")
-    val text = FileSystem.SYSTEM.read(file) { readUtf8() }
+    val text = try { FileSystem.SYSTEM.read(file) { readUtf8() } } catch (_: okio.IOException) { throw UsageError("Cannot read $path.") }
     val rules = try { Json.decodeFromString(ListSerializer(PurchasePriceRule.serializer()), text) }
         catch (_: SerializationException) { throw UsageError("$path must be a JSON array of rules: {\"allOf\": [[\"term\"]], \"noneOf\": [\"term\"], \"price\": {\"amount\": \"3.00\", \"currency\": \"EUR\"}, \"name\": \"label\"}.") }
         catch (_: IllegalArgumentException) { throw UsageError("$path must be a JSON array of rules.") }

@@ -22,6 +22,7 @@ import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.github.ajalt.clikt.parameters.options.*
 import com.github.ajalt.clikt.parameters.types.long
 import kotlinx.serialization.json.Json
+import kotlin.time.Instant
 
 internal class SavedFilters(environment: CliEnvironment) : SuspendingNoOpCliktCommand(name = "saved-filters") {
     override fun help(context: Context) = "The seller's saved filters: the criteria a case of a preference (negotiation, favorite messages, AI messages) applies to."
@@ -55,8 +56,10 @@ private class Criteria : OptionGroup() {
     fun toCriteria(): SavedFilterCriteria {
         if (accounts.any { it.isBlank() } || platforms.any { it.isBlank() }) throw UsageError("--account and --platform cannot be empty.")
         if (transactionType != null && transactionType!!.uppercase() !in TRANSACTION_TYPES) throw UsageError("--transaction-type must be SALE or PURCHASE.")
-        val price = if (minPrice == null && maxPrice == null) null else
-            MoneyRange(min = minPrice?.let { parseMoney("--min-price", it, currency) }, max = maxPrice?.let { parseMoney("--max-price", it, currency) })
+        val low = minPrice?.let { parseMoney("--min-price", it, currency) }
+        val high = maxPrice?.let { parseMoney("--max-price", it, currency) }
+        if (low != null && high != null && low.amount.toDouble() > high.amount.toDouble()) throw UsageError("--min-price must not be above --max-price.")
+        val price = if (low == null && high == null) null else MoneyRange(min = low, max = high)
         val favorites = counts("--min-favorites", minFavorites, "--max-favorites", maxFavorites)?.let { CountRange(min = it.first, max = it.second) }
         val views = counts("--min-views", minViews, "--max-views", maxViews)?.let { CountRange(min = it.first, max = it.second) }
         val purchase = dates("--purchased-from", purchasedFrom, "--purchased-to", purchasedTo)?.let { DateRange(from = it.first, to = it.second) }
@@ -79,10 +82,13 @@ private class Criteria : OptionGroup() {
         return low to high
     }
 
-    private fun dates(fromOption: String, from: String?, toOption: String, to: String?) = if (from == null && to == null) null
-    else parseInstantOrNull(fromOption, from) to parseInstantOrNull(toOption, to)
-
-    private fun parseInstantOrNull(option: String, value: String?) = value?.let { parseInstant(option, it) }
+    private fun dates(fromOption: String, from: String?, toOption: String, to: String?): Pair<Instant?, Instant?>? {
+        if (from == null && to == null) return null
+        val start = from?.let { parseInstant(fromOption, it) }
+        val end = to?.let { parseInstant(toOption, it) }
+        if (start != null && end != null && end <= start) throw UsageError("$toOption must be after $fromOption.")
+        return start to end
+    }
 
     private fun timeRange(value: String): TimeRange {
         val match = Regex("""([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d""").matchEntire(value)

@@ -22,6 +22,7 @@ class ItemsMoreCommandsTest {
         assertTrue(request.headers["Idempotency-Key"]!!.isNotBlank())
         assertEquals(ExitCode.USAGE, cli.run("items", "cancel", "7", "--action", "MOVE", "--account", "a_1").code)
         assertEquals(ExitCode.USAGE, cli.run("items", "cancel", "7", "--action", "PUBLISH").code)
+        assertEquals(ExitCode.USAGE, cli.run("items", "cancel", "7", "--action", "PUBLISH", "--account", "a_1", "--account", "a_1").code)
         assertEquals(1, cli.requests.size)
     }
 

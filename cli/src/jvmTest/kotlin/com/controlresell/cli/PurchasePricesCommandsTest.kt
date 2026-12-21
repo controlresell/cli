@@ -44,6 +44,7 @@ class PurchasePricesCommandsTest {
     @Test fun `a bad grid or bad bounds send nothing`() = runTest {
         val cli = signedIn()
         assertEquals(ExitCode.USAGE, cli.run("items", "purchase-prices", "simulate", "--rules", "/nonexistent/rules.json").code)
+        assertEquals(ExitCode.USAGE, cli.run("items", "purchase-prices", "simulate", "--rules", java.nio.file.Files.createTempDirectory("controlresell-cli-grid-").toString()).code)
         assertEquals(ExitCode.USAGE, cli.run("items", "purchase-prices", "simulate", "--rules", grid("not json")).code)
         assertEquals(ExitCode.USAGE, cli.run("items", "purchase-prices", "simulate", "--rules", grid("[]")).code)
         assertEquals(ExitCode.USAGE, cli.run("items", "purchase-prices", "simulate", "--rules", grid(), "--limit", "101").code)

@@ -25,12 +25,7 @@ import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.github.ajalt.clikt.parameters.options.*
 import com.github.ajalt.clikt.parameters.types.boolean
 import com.github.ajalt.clikt.parameters.types.long
-
-private val LANGUAGES = setOf("de", "en", "es", "fr", "it", "nl", "pl", "pt")
-
-private fun checkLanguage(language: String?) {
-    if (language != null && language.lowercase() !in LANGUAGES) throw UsageError("--language must be one of ${LANGUAGES.joinToString(", ")}.")
-}
+import kotlin.math.roundToInt
 
 internal class AnalyzeItem(private val environment: CliEnvironment) : SuspendingCliktCommand(name = "analyze") {
     private val id by argument(help = "The item's identifier, a number.").long()
@@ -120,6 +115,7 @@ internal class CancelItemAction(private val environment: CliEnvironment) : Suspe
     override suspend fun run() {
         if (action.uppercase() !in ACTIONS) throw UsageError("--action must be one of ${ACTIONS.joinToString(", ")}.")
         if (accounts.any { it.isBlank() }) throw UsageError("--account cannot be empty.")
+        if (accounts.toSet().size != accounts.size) throw UsageError("--account is given twice for the same account.")
         environment.sdk().use { client ->
             show(client.items.cancelItemAction(id, write.key(), CancelActionRequest(action = action.uppercase(), accountIds = accounts)), json) { canceled ->
                 sheet("Item" to canceled.itemId.toString(), "Action" to canceled.action, "Accounts" to canceled.accountIds.joinToString(", "), "Canceled" to canceled.canceled.toString())
@@ -265,7 +261,7 @@ internal fun priceEstimation(result: ItemPriceEstimation): String {
         "Evaluated price" to money(estimation.evaluatedPrice),
         "Price range" to "${money(estimation.priceRange.min)} - ${money(estimation.priceRange.max)}",
         "From model" to yesNo(estimation.fromModel),
-        "Sale within 30 days" to estimation.saleProbability30d?.let { "${(it * 100).toInt()} %" },
+        "Sale within 30 days" to estimation.saleProbability30d?.let { "${(it * 100).roundToInt()} %" },
         "Median days to sell" to estimation.medianDays?.toString(),
         "Model version" to estimation.modelVersion,
     )

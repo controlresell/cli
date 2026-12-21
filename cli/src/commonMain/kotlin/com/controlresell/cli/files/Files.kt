@@ -74,7 +74,7 @@ private class ImportFile(private val environment: CliEnvironment) : SuspendingCl
     override fun help(context: Context) =
         "Store in your library a photo read from a public web address, then print its id: pass it to cr items create --photo-id ID. Needs the items:write scope."
     override suspend fun run() {
-        if (!url.startsWith("https://")) throw UsageError("--url must be a https address.")
+        if (!url.startsWith("https://", ignoreCase = true)) throw UsageError("--url must be a https address.")
         if (filename != null && filename!!.length !in 1..255) throw UsageError("--filename must be 1 to 255 characters.")
         environment.sdk().use { client ->
             show(client.files.importFile(write.key(), FileImportRequest(url = url, filename = filename)), json) { file(it) }

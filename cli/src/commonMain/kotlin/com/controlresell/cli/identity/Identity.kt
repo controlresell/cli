@@ -5,6 +5,7 @@ import com.controlresell.cli.CliFailure
 import com.controlresell.cli.CliOperationException
 import com.controlresell.cli.ExitCode
 import com.controlresell.cli.config.*
+import com.controlresell.cli.output.checkLanguage
 import com.controlresell.cli.output.show
 import com.controlresell.cli.output.sheet
 import com.controlresell.sdk.generated.models.MeUpdateRequest
@@ -68,8 +69,6 @@ internal class Me(environment: CliEnvironment) : SuspendingNoOpCliktCommand(name
     init { subcommands(UpdateMe(environment)) }
 }
 
-private val LANGUAGES = setOf("de", "en", "es", "fr", "it", "nl", "pl", "pt")
-
 private class UpdateMe(private val environment: CliEnvironment) : SuspendingCliktCommand(name = "update") {
     private val username by option("--username", help = "The pseudonym the app shows in its rankings: 3 to 12 letters without accent, digits, - or _.")
     private val language by option("--language", help = "The language of your account, of its notifications and e-mails: de, en, es, fr, it, nl, pl or pt.")
@@ -78,7 +77,7 @@ private class UpdateMe(private val environment: CliEnvironment) : SuspendingClik
     override suspend fun run() {
         if (username == null && language == null) throw UsageError("Give --username or --language.")
         if (username != null && !Regex("[A-Za-z0-9_-]{3,12}").matches(username!!)) throw UsageError("--username must be 3 to 12 letters without accent, digits, - or _.")
-        if (language != null && language!!.lowercase() !in LANGUAGES) throw UsageError("--language must be one of ${LANGUAGES.joinToString(", ")}.")
+        checkLanguage(language)
         environment.sdk().use { client ->
             show(client.me.updateMe(MeUpdateRequest(username = username, language = language?.lowercase())), json) { me ->
                 sheet("Username" to me.username, "ID" to me.id.toString(), "Currency" to me.currency, "Language" to me.language)

@@ -74,7 +74,7 @@ class FilesCommandsTest {
         assertEquals("https://example.com/a.jpg", request.sentJson()["url"]!!.jsonPrimitive.content)
         assertEquals("jacket.jpg", request.sentJson()["filename"]!!.jsonPrimitive.content)
         assertEquals("k-1", request.headers["Idempotency-Key"])
-        assertEquals("$file\n", cli.run("files", "import", "--url", "https://example.com/b.jpg", "--json").stdout)
+        assertEquals("$file\n", cli.run("files", "import", "--url", "HTTPS://example.com/b.jpg", "--json").stdout)
         assertFalse("filename" in cli.requests.last().sentJson())
     }
 

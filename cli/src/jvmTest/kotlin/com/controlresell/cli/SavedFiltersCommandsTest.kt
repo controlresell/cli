@@ -47,6 +47,8 @@ class SavedFiltersCommandsTest {
         assertEquals(ExitCode.USAGE, cli.run("saved-filters", "create", "--transaction-type", "GIFT").code)
         assertEquals(ExitCode.USAGE, cli.run("saved-filters", "create", "--min-price", "abc").code)
         assertEquals(ExitCode.USAGE, cli.run("saved-filters", "create", "--min-favorites", "5", "--max-favorites", "2").code)
+        assertEquals(ExitCode.USAGE, cli.run("saved-filters", "create", "--min-price", "50", "--max-price", "10").code)
+        assertEquals(ExitCode.USAGE, cli.run("saved-filters", "create", "--sold-from", "2026-02-01T00:00:00Z", "--sold-to", "2026-01-01T00:00:00Z").code)
         assertEquals(ExitCode.USAGE, cli.run("saved-filters", "create", "--time-range", "8-12").code)
         assertEquals(ExitCode.USAGE, cli.run("saved-filters", "update", "flt_1").code)
         assertTrue(cli.requests.isEmpty())

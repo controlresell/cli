@@ -32,11 +32,20 @@ internal fun window(from: String?, to: String?): Pair<Instant?, Instant?> {
 }
 
 private val AMOUNT = Regex("""\d+(\.\d{1,2})?""")
+private val CURRENCY = Regex("[A-Za-z]{3}")
+
+/** The languages of the app: the ones an account, its notifications and an AI analysis are written in. */
+internal val LANGUAGES = setOf("de", "en", "es", "fr", "it", "nl", "pl", "pt")
+
+/** A usage error unless [language] is one of [LANGUAGES] (or not given). */
+internal fun checkLanguage(language: String?) {
+    if (language != null && language.lowercase() !in LANGUAGES) throw com.github.ajalt.clikt.core.UsageError("--language must be one of ${LANGUAGES.joinToString(", ")}.")
+}
 
 /** A [Money] from a decimal amount with at most 2 decimals and a three-letter currency, or a usage error naming [option]. */
 internal fun parseMoney(option: String, value: String, currency: String = "EUR"): Money {
     if (!AMOUNT.matches(value)) throw com.github.ajalt.clikt.core.UsageError("$option must be a decimal number with at most 2 decimals, such as 12.50.")
-    if (!Regex("[A-Za-z]{3}").matches(currency)) throw com.github.ajalt.clikt.core.UsageError("--currency must be a three-letter code such as EUR.")
+    if (!CURRENCY.matches(currency)) throw com.github.ajalt.clikt.core.UsageError("--currency must be a three-letter code such as EUR.")
     return Money(amount = value, currency = currency.uppercase())
 }
 
