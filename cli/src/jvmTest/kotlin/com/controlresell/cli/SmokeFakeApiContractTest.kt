@@ -73,6 +73,32 @@ class SmokeFakeApiContractTest {
         assertEquals(3, decode<MessagePage>("messagePage").data.size)
     }
 
+    @Test fun `the fake serves the AI photos, the activity and the Vitrine the SDK models read`() {
+        assertEquals(3, decode<ActivityPage>("activityPage").data.size)
+        assertEquals(listOf("aip_1", "aip_2"), decode<AiPhotoPage>("aiPhotoPage").data.map { it.id })
+        assertEquals("file_2", decode<AiPhoto>("aiPhoto").photo?.id)
+        assertEquals("CUTOUT", decode<AiPhotoOffer>("aiPhotoOffer").types.single().type)
+        assertEquals("bg_1", decode<AiRepublicationBackgroundPage>("backgroundPage").data.single().id)
+        assertEquals("AUTO", decode<ClosetPromotion>("closetPromotion").history.single().source)
+    }
+
+    @Test fun `the fake serves the settings, the goals and the subscription the SDK models read`() {
+        assertEquals(20L, decode<Goals>("goals").dailyPublications)
+        assertEquals("ITEMS", decode<AiAnalysisSettings>("aiAnalysisSettings").examplesSource)
+        assertEquals(false, decode<NotificationSettings>("notificationSettings").switches["NEW_MESSAGE"])
+        assertEquals("MAILBOX", decode<LabelSettings>("labelSettings").dropOffType)
+        assertEquals("flt_1", decode<SavedFilterPage>("savedFilterPage").data.single().id)
+        assertEquals("Business", decode<Subscription>("subscription").plans.single().name)
+    }
+
+    @Test fun `the fake serves the item analysis, history and price estimation, and the conversation items the SDK models read`() {
+        assertEquals("COMPLETED", decode<ItemAnalysis>("itemAnalysis").status)
+        assertEquals(3, decode<ItemHistoryPage>("itemHistoryPage").data.size)
+        assertEquals("12.00", decode<ItemPriceEstimation>("priceEstimation").estimation?.listingPrice?.amount)
+        assertEquals("tr_1", decode<ConversationItemPage>("conversationItemPage").data.single().transactionIds.single())
+        assertEquals("AVAILABLE", decode<ShippingExtension>("shippingExtension").state)
+    }
+
     @Test fun `the fake serves every error body the SDK model reads`() {
         val errors = strict.decodeFromJsonElement<List<ErrorResponse>>(checkNotNull(served["errors"]))
         assertEquals(listOf("item_not_found", "plan_required", "rate_limited", "route_not_found", "invalid_token"), errors.map { it.error.code })

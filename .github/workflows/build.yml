@@ -19,7 +19,7 @@ on:
         type: boolean
         default: false
 env:
-  ORG_GRADLE_PROJECT_controlresellCliVersion: ${{ github.ref_type == 'tag' && github.ref_name || (github.event_name == 'workflow_dispatch' && inputs.full_validation && inputs.validation_version) || '1.0.0-SNAPSHOT' }}
+  ORG_GRADLE_PROJECT_controlresellCliVersion: ${{ github.ref_type == 'tag' && github.ref_name || (github.event_name == 'workflow_dispatch' && inputs.full_validation && inputs.validation_version) || '1.2.0-SNAPSHOT' }}
   CONTROLRESELL_INSTALLATION_VERSION: 0.0.0-installation.g${{ github.sha }}
 permissions:
   contents: read
@@ -37,8 +37,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Publish the Kotlin SDK locally (temporary, until it is on Maven Central)
-        run: scripts/publish-sdk-locally.sh publishKotlinMultiplatformPublicationToMavenLocal publishJvmPublicationToMavenLocal
       - run: python3 scripts/release-request.py
       - run: python3 -m unittest discover -s scripts -p 'test_release_*.py'
       - run: ./gradlew :cli:jvmTest
@@ -75,9 +73,6 @@ jobs:
             echo "NATIVE_ASSET=$asset"
             echo "CONTROLRESELL_CLI_VERSION=${ORG_GRADLE_PROJECT_controlresellCliVersion}"
           } >> "$GITHUB_ENV"
-      - name: Publish the Kotlin SDK locally (temporary, until it is on Maven Central)
-        shell: bash
-        run: scripts/publish-sdk-locally.sh publishKotlinMultiplatformPublicationToMavenLocal "publish${NATIVE_TARGET}PublicationToMavenLocal"
       - run: ./gradlew ":cli:linkReleaseExecutable${NATIVE_TARGET}" ":cli:linkDebugTest${NATIVE_TARGET}"
       - run: '"cli/build/bin/${NATIVE_DIRECTORY}/debugTest/test.kexe"'
       - run: python3 scripts/smoke-release-verification.py --binary "cli/build/bin/${NATIVE_DIRECTORY}/releaseExecutable/cr.kexe"
@@ -114,9 +109,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Publish the Kotlin SDK locally (temporary, until it is on Maven Central)
-        shell: bash
-        run: scripts/publish-sdk-locally.sh publishKotlinMultiplatformPublicationToMavenLocal publishMingwX64PublicationToMavenLocal
       - run: .\gradlew.bat :cli:linkReleaseExecutableMingwX64 :cli:linkDebugTestMingwX64
       - run: .\cli\build\bin\mingwX64\debugTest\test.exe
       - run: python scripts/smoke-release-verification.py --binary cli/build/bin/mingwX64/releaseExecutable/cr.exe
@@ -168,9 +160,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Publish the Kotlin SDK locally (temporary, until it is on Maven Central)
-        shell: bash
-        run: scripts/publish-sdk-locally.sh publishKotlinMultiplatformPublicationToMavenLocal "publish${NATIVE_TARGET}PublicationToMavenLocal"
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
       - run: ./gradlew ":cli:linkReleaseExecutable${NATIVE_TARGET}" ":cli:linkDebugTest${NATIVE_TARGET}"

@@ -34,7 +34,9 @@ internal class Items(environment: CliEnvironment) : SuspendingNoOpCliktCommand(n
     override fun help(context: Context) = "The items of the seller's stock."
     init {
         subcommands(ListItems(environment), GetItem(environment), ItemListings(environment), ItemFavorites(environment), CreateItem(environment), UpdateItem(environment), PublishItem(environment),
-            PriceDropItem(environment), RepublishItem(environment), DeleteItem(environment))
+            PriceDropItem(environment), RepublishItem(environment), DeleteItem(environment), AnalyzeItem(environment), ItemAnalysisStatus(environment),
+            CreateItemFromPhotos(environment), AiAnalysisSettingsGroup(environment), PurchasePricesGroup(environment), CancelItemAction(environment),
+            ItemHistory(environment), DeleteItemListing(environment), PlatformListingPrice(environment), PriceEstimationGroup(environment), UpdateItemListings(environment))
     }
 }
 

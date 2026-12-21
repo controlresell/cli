@@ -115,6 +115,12 @@ def main():
             assert 'buyer1' in cr('conversations', 'list', '--unread', 'true').stdout
             assert 'Hello 3' in cr('conversations', 'messages', 'conv_1', '--all').stdout
             assert 'buyer2' in cr('conversations', 'get', 'conv_2').stdout
+            assert 'Business' in cr('subscription', 'get').stdout
+            assert json.loads(cr('goals', 'get', '--json').stdout)['dailyPublications'] == 20
+            assert 'CUTOUT' in cr('ai-photos', 'offer').stdout
+            assert 'aip_2' in cr('ai-photos', 'list', '--item', '1').stdout
+            assert 'evt_3' in cr('activity', 'list', '--all').stdout
+            assert 'Item 1' in cr('conversations', 'items', 'conv_1').stdout
             assert cr('items', 'get', '999', code=4).stderr.startswith('error: item_not_found: No such item. (request req_smoke)')
             assert 'error: plan_required' in cr('items', 'get', '402', code=5).stderr
             assert 'Retry after 7 seconds.' in cr('items', 'get', '429', code=6).stderr

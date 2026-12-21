@@ -78,7 +78,7 @@ kotlin {
                 // Clikt 5.1.0 caches export the same internal symbol twice on Linux.
                 // Re-evaluate this workaround on the next Kotlin/Clikt update.
                 disableNativeCache(
-                    version = DisableCacheInKotlinVersion.`2_4_20`,
+                    version = DisableCacheInKotlinVersion.`2_4_21`,
                     reason = "Clikt 5.1.0 duplicate selfAndAncestors symbol in Linux static caches",
                 )
             }

@@ -1,6 +1,9 @@
 package com.controlresell.cli.output
 
 import com.controlresell.cli.printable
+import com.controlresell.sdk.generated.infrastructure.HttpResponse
+import com.github.ajalt.clikt.core.BaseCliktCommand
+import io.ktor.client.statement.bodyAsText
 import com.controlresell.sdk.generated.models.Money
 import kotlin.time.Instant
 
@@ -27,3 +30,20 @@ internal fun window(from: String?, to: String?): Pair<Instant?, Instant?> {
     if (start != null && end != null && end <= start) throw com.github.ajalt.clikt.core.UsageError("--to must be after --from.")
     return start to end
 }
+
+private val AMOUNT = Regex("""\d+(\.\d{1,2})?""")
+
+/** A [Money] from a decimal amount with at most 2 decimals and a three-letter currency, or a usage error naming [option]. */
+internal fun parseMoney(option: String, value: String, currency: String = "EUR"): Money {
+    if (!AMOUNT.matches(value)) throw com.github.ajalt.clikt.core.UsageError("$option must be a decimal number with at most 2 decimals, such as 12.50.")
+    if (!Regex("[A-Za-z]{3}").matches(currency)) throw com.github.ajalt.clikt.core.UsageError("--currency must be a three-letter code such as EUR.")
+    return Money(amount = value, currency = currency.uppercase())
+}
+
+/** Prints a response: the API's JSON as is with `--json`, else what [render] makes of the decoded body. */
+internal suspend fun <T : Any> BaseCliktCommand<*>.show(response: HttpResponse<T>, json: Boolean, render: (T) -> String) {
+    if (json) echo(response.response.bodyAsText().trim()) else echo(render(response.body()))
+}
+
+/** A flag value for a sheet. */
+internal fun yesNo(value: Boolean?): String? = value?.let { if (it) "yes" else "no" }
