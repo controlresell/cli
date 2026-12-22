@@ -102,14 +102,14 @@ cr accounts delete ACCOUNT_ID --name NAME [--yes]
 cr accounts unlock ACCOUNT_ID
 cr accounts lift-restriction ACCOUNT_ID
 cr accounts closet-promotion ACCOUNT_ID
-cr accounts closet-promotion-auto ACCOUNT_ID --enabled true|false
+cr accounts closet-promotion-auto ACCOUNT_ID --enabled true|false [--yes]
 cr conversations ai CONVERSATION_ID --enabled true|false
 cr conversations items CONVERSATION_ID
 cr conversations accept-offer CONVERSATION_ID OFFER_ID [--yes]
 cr conversations decline-offer CONVERSATION_ID OFFER_ID [--yes]
 cr conversations shipping-extension get CONVERSATION_ID
 cr conversations shipping-extension request CONVERSATION_ID --order ORDER_ID [--yes]
-cr items analyze ITEM_ID [--information TEXT] [--auto-style] [--language fr]
+cr items analyze ITEM_ID [--information TEXT] [--auto-style] [--language fr] [--yes]
 cr items analysis ITEM_ID
 cr items create-from-photos --photo-id FILE_ID [--photo-id ...] [--information TEXT] [--auto-style] [--language fr]
 cr items ai-analysis-settings get
@@ -125,7 +125,7 @@ cr items price-estimation simulate ITEM_ID [--brand-id N] [--color-id N ...] [--
 cr items update-listings ITEM_ID [--account ACCOUNT_ID ...] [--include-text] [--include-price] [--scheduled-at T]
 cr ai-photos list --item ITEM_ID
 cr ai-photos get AI_PHOTO_ID
-cr ai-photos create --item ITEM_ID --source-file FILE_ID --type TYPE [--instructions TEXT] [--background-id ID] [--request-id UUID]
+cr ai-photos create --item ITEM_ID --source-file FILE_ID --type TYPE [--instructions TEXT] [--background-id ID] [--request-id UUID] [--yes]
 cr ai-photos keep AI_PHOTO_ID
 cr ai-photos discard AI_PHOTO_ID
 cr ai-photos offer
@@ -144,7 +144,7 @@ cr goals update [--monthly-revenue 2500] [--daily-publications 20]
 cr subscription get
 cr subscription cancel --reason REASON [--comment C] [--competitor C] [--missing-feature F] [--yes]
 cr subscription undo-cancellation
-cr subscription pause --months 1|2
+cr subscription pause --months 1|2 [--yes]
 cr subscription resume [--yes]
 cr webhooks list
 cr webhooks get ENDPOINT_ID
@@ -171,7 +171,7 @@ in your accounts' browsers, a message or an offer reaches the buyer. Read what y
 - `cr items delete` asks `[y/N]` on standard error before deleting, and deleting cannot be undone. Pass `--yes` to skip
   the question in a script; with no input to answer it (a closed standard input) and no `--yes`, it exits with 2 and does
   nothing. An item still online is refused by the API (`item_still_listed`, exit 7).
-- Besides `cr items delete`, these commands ask `[y/N]` on standard error first, with the same `--yes` and the same behavior without input, because what they do cannot be undone or is billed: `cr accounts delete`, `cr items delete-listing`, `cr saved-filters delete`, `cr conversations accept-offer|decline-offer|shipping-extension request`, `cr subscription cancel|resume`. `cr accounts delete` also needs `--name`, the account's name letter for letter, as `cr accounts get` shows it.
+- Besides `cr items delete`, these commands ask `[y/N]` on standard error first, with the same `--yes` and the same behavior without input, because what they do cannot be undone or is billed: `cr accounts delete`, `cr items delete-listing`, `cr saved-filters delete`, `cr conversations accept-offer|decline-offer|shipping-extension request`, `cr subscription cancel|pause|resume`, `cr items analyze` (one of your plan's AI analyses), `cr ai-photos create` (AI credits) and `cr accounts closet-promotion-auto` when it switches the automatic Vitrine on (`--enabled true`; switching it off asks nothing). `cr accounts delete` also needs `--name`, the account's name letter for letter, as `cr accounts get` shows it.
 - `cr items purchase-prices simulate|apply --rules FILE` reads the grid from a JSON file: an array of rules, such as `[{"name": "Shirts", "allOf": [["shirt", "t-shirt"]], "noneOf": ["sport"], "price": {"amount": "3.00", "currency": "EUR"}}]`. A rule matches an item whose name holds at least one term of every group of `allOf` and no term of `noneOf`; the first matching rule wins and only empty purchase prices are written. Simulate first; `apply` writes the next batch, so run it again until `remaining` is 0.
 - `cr goals update`, `cr items platform-listing` and the other merge-patch commands send the values you give; taking a value back to empty (a goal, a marketplace price) is not available from the CLI yet.
 - `cr items update` changes the item in ControlResell only, not its listings on the marketplaces; a list you give (`--label`, `--color-id`, `--photo-id`, `--material-id`, `--enum`, `--attribute`, `--custom-field`) replaces the whole list, and clearing a field is not available from the CLI yet.

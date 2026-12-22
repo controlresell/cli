@@ -56,6 +56,7 @@ private class CreateAiPhoto(private val environment: CliEnvironment) : Suspendin
     private val instructions by option("--instructions", help = "What the AI should do, in your own words.")
     private val background by option("--background-id", help = "The background to set the photo on.")
     private val requestId by option("--request-id", help = "A UUID that groups the photos asked together.")
+    private val yes by option("--yes", "-y", help = "Ask without asking for confirmation.").flag()
     private val write by WriteOptions()
     private val json by option("--json", help = "Print the API's JSON response.").flag()
     override fun help(context: Context) =
@@ -64,6 +65,7 @@ private class CreateAiPhoto(private val environment: CliEnvironment) : Suspendin
     override suspend fun run() {
         if (source.isBlank()) throw UsageError("--source-file cannot be empty.")
         if (type.isBlank()) throw UsageError("--type cannot be empty.")
+        confirm("Ask for an AI photo of item $item? Its AI credits are debited now.", yes)
         environment.sdk().use { client ->
             show(client.aiPhotos.createAiPhoto(write.key(), AiPhotoCreateRequest(itemId = item, sourceFileId = source, type = type,
                 instructions = instructions, backgroundId = background, requestId = requestId)), json) { aiPhoto(it) }

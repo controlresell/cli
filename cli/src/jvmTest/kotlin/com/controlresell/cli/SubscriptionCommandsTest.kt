@@ -43,12 +43,14 @@ class SubscriptionCommandsTest {
         cli.on(HttpMethod.Put, "/api/public/v1/subscription/pause", body = subscription)
         cli.on(HttpMethod.Delete, "/api/public/v1/subscription/pause", body = subscription)
         assertEquals(0, cli.run("subscription", "undo-cancellation").code)
-        assertEquals(0, cli.run("subscription", "pause", "--months", "2").code)
+        assertEquals(0, cli.run("subscription", "pause", "--months", "2", "--yes").code)
         assertEquals(2L, cli.requests.last().sentJson()["months"]!!.jsonPrimitive.long)
         assertEquals(0, cli.run("subscription", "resume", "--yes").code)
         assertEquals(listOf(HttpMethod.Delete, HttpMethod.Put, HttpMethod.Delete), cli.requests.map { it.method })
         assertEquals(ExitCode.USAGE, cli.run("subscription", "pause", "--months", "3").code)
         assertEquals(ExitCode.USAGE, cli.run("subscription", "pause").code)
+        assertEquals(ExitCode.USAGE, cli.run("subscription", "pause", "--months", "1").code)
+        assertEquals(ExitCode.FAILURE, cli.run("subscription", "pause", "--months", "1", stdin = "n").code)
         assertEquals(ExitCode.FAILURE, cli.run("subscription", "resume", stdin = "n").code)
         assertEquals(3, cli.requests.size)
     }
@@ -56,7 +58,7 @@ class SubscriptionCommandsTest {
     @Test fun `a refused pause exits with 7`() = runTest {
         val cli = signedIn()
         cli.on(HttpMethod.Put, "/api/public/v1/subscription/pause", status = 409, body = CliHarness.error("subscriptions_not_pausable", "Not pausable"))
-        val result = cli.run("subscription", "pause", "--months", "1")
+        val result = cli.run("subscription", "pause", "--months", "1", "--yes")
         assertEquals(ExitCode.REFUSED, result.code)
         assertContains(result.stderr, "subscriptions_not_pausable")
     }

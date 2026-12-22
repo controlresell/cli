@@ -32,6 +32,7 @@ internal class AnalyzeItem(private val environment: CliEnvironment) : Suspending
     private val information by option("--information", help = "What the AI should know about the item.")
     private val autoStyle by option("--auto-style", help = "Let the analysis choose one of your styles.").flag()
     private val language by option("--language", help = "The language the item is written in: de, en, es, fr, it, nl, pl or pt (default: the language of your account).")
+    private val yes by option("--yes", "-y", help = "Analyze without asking for confirmation.").flag()
     private val write by WriteOptions()
     private val json by option("--json", help = "Print the API's JSON response.").flag()
     override fun help(context: Context) =
@@ -39,6 +40,7 @@ internal class AnalyzeItem(private val environment: CliEnvironment) : Suspending
             "read cr items analysis ITEM_ID until it is COMPLETED or FAILED. It counts as one of your plan's AI listings. Needs the items:write scope."
     override suspend fun run() {
         checkLanguage(language)
+        confirm("Analyze item $id with the AI? It counts as one of your plan's AI listings.", yes)
         environment.sdk().use { client ->
             show(client.items.analyzeItem(id, write.key(), ItemAnalysisRequest(information = information, autoStyle = autoStyle.takeIf { it },
                 language = language?.lowercase())), json) { analysis(it) }
@@ -155,6 +157,8 @@ internal class DeleteItemListing(private val environment: CliEnvironment) : Susp
     }
 }
 
+private val LISTING_PLATFORMS = listOf("EBAY", "ETSY", "SHOPIFY", "SUMUP", "VINTED", "VESTIAIRE", "LEBONCOIN")
+
 internal class PlatformListingPrice(private val environment: CliEnvironment) : SuspendingCliktCommand(name = "platform-listing") {
     private val id by argument(help = "The item's identifier, a number.").long()
     private val platform by argument(help = "The marketplace: EBAY, ETSY, SHOPIFY, SUMUP, VINTED, VESTIAIRE or LEBONCOIN.")
@@ -167,7 +171,7 @@ internal class PlatformListingPrice(private val environment: CliEnvironment) : S
     override suspend fun run() {
         val money = parseMoney("--price", price, currency)
         if (money.amount.toDouble() !in 0.01..30000.0) throw UsageError("--price must be from 0.01 to 30000.")
-        if (platform.isBlank()) throw UsageError("The marketplace cannot be empty.")
+        if (platform.uppercase() !in LISTING_PLATFORMS) throw UsageError("The marketplace must be one of ${LISTING_PLATFORMS.joinToString(", ")}.")
         environment.sdk().use { client ->
             show(client.items.updatePlatformListing(id, platform.uppercase(), PlatformListingUpdateRequest(price = money)), json) { listing: PlatformListing ->
                 sheet("Platform" to listing.platform, "Price" to money(listing.price))

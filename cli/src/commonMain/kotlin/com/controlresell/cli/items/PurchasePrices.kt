@@ -46,7 +46,7 @@ private fun readRules(path: String): List<PurchasePriceRule> {
         if (rule.noneOf?.any { it.isBlank() } == true) throw UsageError("Rule $number of $path: noneOf cannot hold an empty term.")
         parseMoney("The price of rule $number", rule.price.amount, rule.price.currency)
     }
-    return rules
+    return rules.map { it.copy(price = it.price.copy(currency = it.price.currency.uppercase())) }
 }
 
 private class SimulatePurchasePrices(private val environment: CliEnvironment) : SuspendingCliktCommand(name = "simulate") {

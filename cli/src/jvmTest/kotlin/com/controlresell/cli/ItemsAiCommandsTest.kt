@@ -13,7 +13,7 @@ class ItemsAiCommandsTest {
     @Test fun `analyze sends the options with an idempotency key and prints the status`() = runTest {
         val cli = signedIn()
         cli.on(HttpMethod.Post, "/api/public/v1/items/7/analysis", status = 202, body = pending)
-        val result = cli.run("items", "analyze", "7", "--information", "Worn twice", "--auto-style", "--language", "FR")
+        val result = cli.run("items", "analyze", "7", "--information", "Worn twice", "--auto-style", "--language", "FR", "--yes")
         assertEquals(0, result.code, result.stderr)
         assertContains(result.stdout, "PENDING")
         assertContains(result.stdout, "ana_1")
@@ -25,12 +25,22 @@ class ItemsAiCommandsTest {
         assertEquals("fr", sent["language"]!!.jsonPrimitive.content)
     }
 
+    @Test fun `analyze asks before using an AI analysis and sends nothing without a yes`() = runTest {
+        val cli = signedIn()
+        assertEquals(ExitCode.USAGE, cli.run("items", "analyze", "7").code)
+        assertEquals(ExitCode.FAILURE, cli.run("items", "analyze", "7", stdin = "n").code)
+        assertTrue(cli.requests.isEmpty())
+        cli.on(HttpMethod.Post, "/api/public/v1/items/7/analysis", status = 202, body = pending)
+        assertEquals(0, cli.run("items", "analyze", "7", stdin = "y").code)
+        assertEquals(1, cli.requests.size)
+    }
+
     @Test fun `analyze checks the language before anything is sent, and a missing language exits with 7`() = runTest {
         val cli = signedIn()
         assertEquals(ExitCode.USAGE, cli.run("items", "analyze", "7", "--language", "xx").code)
         assertTrue(cli.requests.isEmpty())
         cli.on(HttpMethod.Post, "/api/public/v1/items/7/analysis", status = 422, body = CliHarness.error("item_analysis_language_required", "Which language?"))
-        val result = cli.run("items", "analyze", "7")
+        val result = cli.run("items", "analyze", "7", "--yes")
         assertEquals(ExitCode.REFUSED, result.code)
         assertContains(result.stderr, "item_analysis_language_required")
     }

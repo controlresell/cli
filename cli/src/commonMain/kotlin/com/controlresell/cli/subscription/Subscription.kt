@@ -55,12 +55,14 @@ private class UndoCancellation(private val environment: CliEnvironment) : Suspen
 
 private class PauseSubscription(private val environment: CliEnvironment) : SuspendingCliktCommand(name = "pause") {
     private val months by option("--months", help = "The length of the pause, 1 or 2 months. It starts at the end of the period paid.").int().required()
+    private val yes by option("--yes", "-y", help = "Pause without asking for confirmation.").flag()
     private val json by option("--json", help = "Print the API's JSON response.").flag()
     override fun help(context: Context) =
         "Pause the subscription: no invoice during the pause, the marketplace accounts are disconnected and the AI stops; stock, listings and settings are kept. " +
             "Only a plainly active monthly subscription is paused. Needs the subscription:write scope."
     override suspend fun run() {
         if (months !in 1..2) throw UsageError("--months must be 1 or 2.")
+        confirm("Pause the subscription for $months month(s)? The marketplace accounts are disconnected and the AI stops.", yes)
         environment.sdk().use { client ->
             show(client.me.pauseSubscription(SubscriptionPauseRequest(months = months.toLong())), json) { subscription(it) }
         }

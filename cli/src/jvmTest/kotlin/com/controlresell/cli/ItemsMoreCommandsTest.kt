@@ -61,6 +61,7 @@ class ItemsMoreCommandsTest {
         assertEquals(ExitCode.USAGE, cli.run("items", "platform-listing", "7", "VINTED", "--price", "0").code)
         assertEquals(ExitCode.USAGE, cli.run("items", "platform-listing", "7", "VINTED", "--price", "30001").code)
         assertEquals(ExitCode.USAGE, cli.run("items", "platform-listing", "7", "VINTED").code)
+        assertEquals(ExitCode.USAGE, cli.run("items", "platform-listing", "7", "AMAZON", "--price", "12.50").code)
         assertEquals(1, cli.requests.size)
     }
 

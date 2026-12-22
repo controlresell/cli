@@ -35,7 +35,7 @@ class AiPhotosCommandsTest {
     @Test fun `create sends the request with an idempotency key`() = runTest {
         val cli = signedIn()
         cli.on(HttpMethod.Post, "/api/public/v1/ai-photos", status = 202, body = photo.replace("DELIVERED", "SENT"))
-        val result = cli.run("ai-photos", "create", "--item", "7", "--source-file", "f_1", "--type", "CUTOUT", "--instructions", "White background", "--idempotency-key", "k-1")
+        val result = cli.run("ai-photos", "create", "--item", "7", "--source-file", "f_1", "--type", "CUTOUT", "--instructions", "White background", "--idempotency-key", "k-1", "--yes")
         assertEquals(0, result.code, result.stderr)
         assertContains(result.stdout, "SENT")
         val request = cli.requests.single()
@@ -45,15 +45,25 @@ class AiPhotosCommandsTest {
         assertEquals("f_1", sent["sourceFileId"]!!.jsonPrimitive.content)
         assertEquals("White background", sent["instructions"]!!.jsonPrimitive.content)
         assertFalse("backgroundId" in sent)
-        assertEquals(ExitCode.USAGE, cli.run("ai-photos", "create", "--item", "7", "--source-file", "f_1").code)
+        assertEquals(ExitCode.USAGE, cli.run("ai-photos", "create", "--item", "7", "--source-file", "f_1", "--yes").code)
+    }
+
+    @Test fun `create asks before debiting credits and sends nothing without a yes`() = runTest {
+        val cli = signedIn()
+        assertEquals(ExitCode.USAGE, cli.run("ai-photos", "create", "--item", "7", "--source-file", "f_1", "--type", "CUTOUT").code)
+        assertEquals(ExitCode.FAILURE, cli.run("ai-photos", "create", "--item", "7", "--source-file", "f_1", "--type", "CUTOUT", stdin = "n").code)
+        assertTrue(cli.requests.isEmpty())
+        cli.on(HttpMethod.Post, "/api/public/v1/ai-photos", status = 202, body = photo)
+        assertEquals(0, cli.run("ai-photos", "create", "--item", "7", "--source-file", "f_1", "--type", "CUTOUT", stdin = "y").code)
+        assertEquals(1, cli.requests.size)
     }
 
     @Test fun `a lack of credits exits with 5 and a missing consent with 7`() = runTest {
         val cli = signedIn()
         cli.on(HttpMethod.Post, "/api/public/v1/ai-photos", status = 402, body = CliHarness.error("ai_photos_not_enough_credits", "Not enough credits"))
-        assertEquals(5, cli.run("ai-photos", "create", "--item", "7", "--source-file", "f_1", "--type", "CUTOUT").code)
+        assertEquals(5, cli.run("ai-photos", "create", "--item", "7", "--source-file", "f_1", "--type", "CUTOUT", "--yes").code)
         cli.on(HttpMethod.Post, "/api/public/v1/ai-photos", status = 409, body = CliHarness.error("ai_photos_consent_required", "Consent"))
-        assertEquals(ExitCode.REFUSED, cli.run("ai-photos", "create", "--item", "7", "--source-file", "f_1", "--type", "CUTOUT").code)
+        assertEquals(ExitCode.REFUSED, cli.run("ai-photos", "create", "--item", "7", "--source-file", "f_1", "--type", "CUTOUT", "--yes").code)
     }
 
     @Test fun `keep and discard post to their routes with an idempotency key`() = runTest {

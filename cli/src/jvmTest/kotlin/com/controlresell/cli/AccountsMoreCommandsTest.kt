@@ -60,12 +60,20 @@ class AccountsMoreCommandsTest {
     @Test fun `accounts closet-promotion-auto sends enabled, and a refusal exits with 7`() = runTest {
         val cli = signedIn()
         cli.on(HttpMethod.Put, "/api/public/v1/accounts/a_1/closet-promotion/auto", body = promotion)
-        assertEquals(0, cli.run("accounts", "closet-promotion-auto", "a_1", "--enabled", "true").code)
+        assertEquals(0, cli.run("accounts", "closet-promotion-auto", "a_1", "--enabled", "true", "--yes").code)
         assertTrue(cli.requests.single().sentJson()["enabled"]!!.jsonPrimitive.boolean)
         assertEquals(ExitCode.USAGE, cli.run("accounts", "closet-promotion-auto", "a_1").code)
         assertEquals(ExitCode.USAGE, cli.run("accounts", "closet-promotion-auto", "a_1", "--enabled", "maybe").code)
+        val off = signedIn()
+        off.on(HttpMethod.Put, "/api/public/v1/accounts/a_1/closet-promotion/auto", body = promotion)
+        assertEquals(0, off.run("accounts", "closet-promotion-auto", "a_1", "--enabled", "false").code)
+        assertFalse(off.requests.single().sentJson()["enabled"]!!.jsonPrimitive.boolean)
+        val asked = signedIn()
+        assertEquals(ExitCode.USAGE, asked.run("accounts", "closet-promotion-auto", "a_1", "--enabled", "true").code)
+        assertEquals(ExitCode.FAILURE, asked.run("accounts", "closet-promotion-auto", "a_1", "--enabled", "true", stdin = "n").code)
+        assertTrue(asked.requests.isEmpty())
         val refused = signedIn()
         refused.on(HttpMethod.Put, "/api/public/v1/accounts/a_1/closet-promotion/auto", status = 409, body = CliHarness.error("closet_promotion_auto_requires_business", "Business plan"))
-        assertEquals(ExitCode.REFUSED, refused.run("accounts", "closet-promotion-auto", "a_1", "--enabled", "true").code)
+        assertEquals(ExitCode.REFUSED, refused.run("accounts", "closet-promotion-auto", "a_1", "--enabled", "true", "--yes").code)
     }
 }

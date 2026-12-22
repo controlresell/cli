@@ -28,6 +28,14 @@ class PurchasePricesCommandsTest {
         assertEquals(50L, sent["limit"]!!.jsonPrimitive.long)
     }
 
+    @Test fun `the currency of a rule is sent in capitals`() = runTest {
+        val cli = signedIn()
+        cli.on(HttpMethod.Post, "/api/public/v1/items/purchase-prices/simulate", body = simulation)
+        val lower = grid("""[{"allOf":[["shirt"]],"price":{"amount":"3.00","currency":"eur"}}]""")
+        assertEquals(0, cli.run("items", "purchase-prices", "simulate", "--rules", lower).code)
+        assertEquals("EUR", cli.requests.single().sentJson()["rules"]!!.jsonArray.single().jsonObject["price"]!!.jsonObject["currency"]!!.jsonPrimitive.content)
+    }
+
     @Test fun `apply writes the next batch, or the chosen items, with an idempotency key`() = runTest {
         val cli = signedIn()
         cli.on(HttpMethod.Post, "/api/public/v1/items/purchase-prices/apply", body = application)

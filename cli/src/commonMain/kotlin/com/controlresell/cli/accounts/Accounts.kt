@@ -98,10 +98,14 @@ private class ClosetPromotionStatus(private val environment: CliEnvironment) : S
 private class ClosetPromotionAuto(private val environment: CliEnvironment) : SuspendingCliktCommand(name = "closet-promotion-auto") {
     private val id by argument(help = "The Vinted account's identifier.")
     private val enabled by option("--enabled", help = "true: buy a new Vitrine at the end of each one (needs a Business plan or above, charged by Vinted); false: stop.").boolean().required()
+    private val yes by option("--yes", "-y", help = "Switch it on without asking for confirmation.").flag()
     private val json by option("--json", help = "Print the API's JSON response.").flag()
-    override fun help(context: Context) = "Switch the automatic Vitrine of a Vinted account on or off. Needs the closet_promotion:write scope."
-    override suspend fun run() = environment.sdk().use { client ->
-        show(client.accounts.setClosetPromotionAuto(id, ClosetPromotionAutoRequest(enabled = enabled)), json) { closetPromotion(it, terminal) }
+    override fun help(context: Context) = "Switch the automatic Vitrine of a Vinted account on or off. Switching it on asks for confirmation, as Vinted charges each Vitrine. Needs the closet_promotion:write scope."
+    override suspend fun run() {
+        if (enabled) confirm("Buy a new Vitrine for account $id at the end of each one? Vinted charges for it.", yes)
+        environment.sdk().use { client ->
+            show(client.accounts.setClosetPromotionAuto(id, ClosetPromotionAutoRequest(enabled = enabled)), json) { closetPromotion(it, terminal) }
+        }
     }
 }
 
