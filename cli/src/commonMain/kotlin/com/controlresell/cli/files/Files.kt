@@ -3,6 +3,7 @@ package com.controlresell.cli.files
 import com.controlresell.cli.CliEnvironment
 import com.controlresell.cli.output.*
 import com.controlresell.sdk.uploadFile
+import com.controlresell.sdk.generated.models.FileImportRequest
 import com.controlresell.sdk.generated.models.ModelFile
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.command.SuspendingNoOpCliktCommand
@@ -30,7 +31,7 @@ private val CONTENT_TYPES = mapOf(
 internal class Files(environment: CliEnvironment) : SuspendingNoOpCliktCommand(name = "files") {
     override fun help(context: Context) = "The photos of the seller's library: send one, read one."
     init {
-        subcommands(UploadFile(environment), GetFile(environment))
+        subcommands(UploadFile(environment), ImportFile(environment), GetFile(environment))
     }
 }
 
@@ -61,6 +62,22 @@ private class UploadFile(private val environment: CliEnvironment) : SuspendingCl
             // The signed address of the registration is a short-lived credential: only the id is printed.
             val upload = client.uploadFile(bytes, name, type, write.key())
             if (json) echo(buildJsonObject { put("id", upload.id) }.toString()) else echo(sheet("ID" to upload.id, "Next" to "cr items create --name NAME --photo-id ${upload.id}"))
+        }
+    }
+}
+
+private class ImportFile(private val environment: CliEnvironment) : SuspendingCliktCommand(name = "import") {
+    private val url by option("--url", help = "The public https address of the photo: a jpeg, png, webp, heic or heif image of at most 20 MiB.").required()
+    private val filename by option("--filename", help = "The name to register, 1 to 255 characters (the last segment of the address by default).")
+    private val write by WriteOptions()
+    private val json by option("--json", help = "Print the API's JSON response.").flag()
+    override fun help(context: Context) =
+        "Store in your library a photo read from a public web address, then print its id: pass it to cr items create --photo-id ID. Needs the items:write scope."
+    override suspend fun run() {
+        if (!url.startsWith("https://", ignoreCase = true) || url.length <= "https://".length) throw UsageError("--url must be a https address.")
+        if (filename != null && (filename!!.isBlank() || filename!!.length > 255)) throw UsageError("--filename must be 1 to 255 characters.")
+        environment.sdk().use { client ->
+            show(client.files.importFile(write.key(), FileImportRequest(url = url, filename = filename)), json) { file(it) }
         }
     }
 }

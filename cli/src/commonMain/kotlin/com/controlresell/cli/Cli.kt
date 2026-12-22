@@ -1,6 +1,12 @@
 package com.controlresell.cli
 
 import com.controlresell.cli.accounts.Accounts
+import com.controlresell.cli.activity.Activity
+import com.controlresell.cli.aiphotos.AiPhotos
+import com.controlresell.cli.goals.Goals
+import com.controlresell.cli.notifications.Notifications
+import com.controlresell.cli.savedfilters.SavedFilters
+import com.controlresell.cli.subscription.Subscription
 import com.controlresell.cli.config.*
 import com.controlresell.cli.catalogs.Catalogs
 import com.controlresell.cli.conversations.Conversations
@@ -55,7 +61,8 @@ class Cli(environment: CliEnvironment = CliEnvironment()) : SuspendingNoOpCliktC
     override fun help(context: Context) = "The ControlResell command line. First use: cr login."
     init {
         subcommands(Login(environment), Logout(environment), WhoAmI(environment), Accounts(environment), Items(environment),
-            Conversations(environment), Orders(environment), Customers(environment), Catalogs(environment), Favorites(environment), Files(environment), Webhooks(environment), Version(), VerifyRelease(), Update(), Install())
+            Conversations(environment), Orders(environment), Customers(environment), Catalogs(environment), Favorites(environment), Files(environment), Webhooks(environment),
+            Me(environment), Activity(environment), AiPhotos(environment), Goals(environment), Notifications(environment), SavedFilters(environment), Subscription(environment), Version(), VerifyRelease(), Update(), Install())
     }
 }
 

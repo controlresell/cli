@@ -5,7 +5,13 @@ import com.controlresell.cli.CliFailure
 import com.controlresell.cli.CliOperationException
 import com.controlresell.cli.ExitCode
 import com.controlresell.cli.config.*
+import com.controlresell.cli.output.checkLanguage
+import com.controlresell.cli.output.show
 import com.controlresell.cli.output.sheet
+import com.controlresell.sdk.generated.models.MeUpdateRequest
+import com.github.ajalt.clikt.command.SuspendingNoOpCliktCommand
+import com.github.ajalt.clikt.core.UsageError
+import com.github.ajalt.clikt.core.subcommands
 import com.controlresell.sdk.ControlResell
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.core.Context
@@ -52,7 +58,30 @@ internal class WhoAmI(private val environment: CliEnvironment) : SuspendingClikt
             val response = client.me.getMe()
             if (json) { echo(response.response.bodyAsText().trim()); return }
             val me = response.body()
-            echo(sheet("Username" to me.username, "ID" to me.id.toString(), "Currency" to me.currency))
+            echo(sheet("Username" to me.username, "ID" to me.id.toString(), "Currency" to me.currency, "Language" to me.language))
+        }
+    }
+}
+
+/** `cr me update`: the seller's own settings (the read is `cr whoami`). */
+internal class Me(environment: CliEnvironment) : SuspendingNoOpCliktCommand(name = "me") {
+    override fun help(context: Context) = "The seller the API key acts for: change their username or language (cr whoami shows them)."
+    init { subcommands(UpdateMe(environment)) }
+}
+
+private class UpdateMe(private val environment: CliEnvironment) : SuspendingCliktCommand(name = "update") {
+    private val username by option("--username", help = "The pseudonym the app shows in its rankings: 3 to 12 letters without accent, digits, - or _.")
+    private val language by option("--language", help = "The language of your account, of its notifications and e-mails: de, en, es, fr, it, nl, pl or pt.")
+    private val json by option("--json", help = "Print the API's JSON response.").flag()
+    override fun help(context: Context) = "Change the seller's username or language; what you leave out keeps its value. Needs the items:write scope."
+    override suspend fun run() {
+        if (username == null && language == null) throw UsageError("Give --username or --language.")
+        if (username != null && !Regex("[A-Za-z0-9_-]{3,12}").matches(username!!)) throw UsageError("--username must be 3 to 12 letters without accent, digits, - or _.")
+        checkLanguage(language)
+        environment.sdk().use { client ->
+            show(client.me.updateMe(MeUpdateRequest(username = username, language = language?.lowercase())), json) { me ->
+                sheet("Username" to me.username, "ID" to me.id.toString(), "Currency" to me.currency, "Language" to me.language)
+            }
         }
     }
 }

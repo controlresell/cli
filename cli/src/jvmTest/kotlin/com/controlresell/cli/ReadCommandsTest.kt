@@ -138,10 +138,10 @@ class ReadCommandsTest {
         cli.on(HttpMethod.Get, "/api/public/v1/items/7/listings", body = """{"data":[{"id":"lst_1","itemId":7,"accountId":"acc_1","platformId":"9001",""" +
             """"url":"https://example.com/9001","price":{"amount":"12.50","currency":"EUR"},"status":"ONLINE","publishedAt":"2026-10-01T11:00:00Z",""" +
             """"updatedAt":"2026-10-01T11:00:00Z"}],"nextCursor":null}""")
-        cli.on(HttpMethod.Get, "/api/public/v1/conversations/conv_1", body = """{"id":"conv_1","accountId":"acc_1","unread":true,"pinned":false,""" +
+        cli.on(HttpMethod.Get, "/api/public/v1/conversations/conv_1", body = """{"id":"conv_1","accountId":"acc_1","unread":true,"pinned":false,"aiEnabled":true,""" +
             """"updatedAt":"2026-10-03T09:00:00Z","buyerLogin":"buyer1"}""")
         cli.on(HttpMethod.Get, "/api/public/v1/conversations/conv_1/messages", body = """{"data":[{"id":"m1","conversationId":"conv_1","author":"BUYER",""" +
-            """"type":"OFFER","status":"SENT","createdAt":"2026-10-03T09:00:00Z","offer":{"price":{"amount":"10.00","currency":"EUR"},""" +
+            """"type":"OFFER","status":"SENT","createdAt":"2026-10-03T09:00:00Z","offer":{"id":"o_1","price":{"amount":"10.00","currency":"EUR"},""" +
             """"originalPrice":{"amount":"12.50","currency":"EUR"},"status":"PENDING"}}],"nextCursor":null}""")
         assertContains(cli.run("accounts", "get", "acc_1").stdout, "Available balance  80.00 EUR")
         assertContains(cli.run("items", "listings", "7").stdout, "https://example.com/9001")

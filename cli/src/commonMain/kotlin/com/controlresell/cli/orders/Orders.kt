@@ -2,7 +2,10 @@ package com.controlresell.cli.orders
 
 import com.controlresell.cli.CliEnvironment
 import com.controlresell.cli.output.*
+import com.controlresell.sdk.generated.models.LabelSettings
+import com.controlresell.sdk.generated.models.LabelSettingsUpdateRequest
 import com.controlresell.sdk.generated.models.Order
+import com.controlresell.sdk.generated.models.OrderInvoice
 import com.controlresell.sdk.generated.models.OrderLabel
 import com.github.ajalt.clikt.command.SuspendingCliktCommand
 import com.github.ajalt.clikt.command.SuspendingNoOpCliktCommand
@@ -13,12 +16,14 @@ import com.github.ajalt.clikt.core.terminal
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.github.ajalt.clikt.parameters.options.*
+import com.github.ajalt.clikt.parameters.types.boolean
 import io.ktor.client.statement.bodyAsText
 
 internal class Orders(environment: CliEnvironment) : SuspendingNoOpCliktCommand(name = "orders") {
     override fun help(context: Context) = "The seller's sales and purchases."
     init {
-        subcommands(ListOrders(environment), GetOrder(environment), OrderLabels(environment), LabelsToShip(environment))
+        subcommands(ListOrders(environment), GetOrder(environment), OrderLabels(environment), LabelsToShip(environment), OrderInvoiceCommand(environment),
+            LabelSettingsGroup(environment))
     }
 }
 
@@ -90,6 +95,65 @@ private class LabelsToShip(private val environment: CliEnvironment) : Suspending
         })
     }
 }
+
+private class OrderInvoiceCommand(private val environment: CliEnvironment) : SuspendingCliktCommand(name = "invoice") {
+    private val id by argument(help = "The order's identifier.")
+    private val write by WriteOptions()
+    private val json by option("--json", help = "Print the API's JSON response.").flag()
+    override fun help(context: Context) =
+        "Make the invoice of an order, or make it again (same number, today's date and amounts; the old PDF is replaced). It needs your active business profile, set in the app. " +
+            "The PDF link is signed and expires: download it at once. Needs the orders:write scope."
+    override suspend fun run() = environment.sdk().use { client ->
+        show(client.orders.makeOrderInvoice(id, write.key()), json) { invoice(it) }
+    }
+}
+
+private class LabelSettingsGroup(environment: CliEnvironment) : SuspendingNoOpCliktCommand(name = "label-settings") {
+    override fun help(context: Context) = "The seller's shipping label settings."
+    init { subcommands(GetLabelSettings(environment), UpdateLabelSettings(environment)) }
+}
+
+private class GetLabelSettings(private val environment: CliEnvironment) : SuspendingCliktCommand(name = "get") {
+    private val json by option("--json", help = "Print the API's JSON response.").flag()
+    override fun help(context: Context) = "Show the shipping label settings."
+    override suspend fun run() = environment.sdk().use { client -> show(client.orders.getLabelSettings(), json) { labelSettings(it) } }
+}
+
+private val DROP_OFF_TYPES = setOf("MAILBOX", "PICKUP_POINT")
+private val TITLE_TYPES = setOf("ITEM_NAME", "SKU", "BOTH", "NONE")
+
+private class UpdateLabelSettings(private val environment: CliEnvironment) : SuspendingCliktCommand(name = "update") {
+    private val disable by option("--disable-automatic-label-creation", help = "true: ControlResell does not create a new sale's label by itself; false: it does.").boolean().required()
+    private val dropOff by option("--drop-off-type", help = "Where the parcel is dropped off: MAILBOX or PICKUP_POINT.").required()
+    private val title by option("--title-type", help = "What the banner on top of the label shows: ITEM_NAME, SKU, BOTH or NONE.").required()
+    private val json by option("--json", help = "Print the API's JSON response.").flag()
+    override fun help(context: Context) =
+        "Replace the shipping label settings: give the three of them, as cr orders label-settings get shows them. Needs the items:write scope."
+    override suspend fun run() {
+        if (dropOff.uppercase() !in DROP_OFF_TYPES) throw UsageError("--drop-off-type must be MAILBOX or PICKUP_POINT.")
+        if (title.uppercase() !in TITLE_TYPES) throw UsageError("--title-type must be ITEM_NAME, SKU, BOTH or NONE.")
+        environment.sdk().use { client ->
+            show(client.orders.updateLabelSettings(LabelSettingsUpdateRequest(disableAutomaticLabelCreation = disable,
+                dropOffType = dropOff.uppercase(), titleType = title.uppercase())), json) { labelSettings(it) }
+        }
+    }
+}
+
+internal fun labelSettings(settings: LabelSettings) = sheet(
+    "Automatic label creation" to if (settings.disableAutomaticLabelCreation) "off" else "on",
+    "Drop-off type" to settings.dropOffType,
+    "Title type" to settings.titleType,
+)
+
+internal fun invoice(invoice: OrderInvoice) = sheet(
+    "ID" to invoice.id,
+    "Number" to invoice.number,
+    "Order" to invoice.orderId,
+    "Status" to invoice.status,
+    "Issued" to date(invoice.issueDate),
+    "Total" to money(invoice.total),
+    "PDF" to invoice.pdfUrl,
+)
 
 internal fun order(order: Order) = sheet(
     "ID" to order.id,

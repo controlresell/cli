@@ -4,7 +4,7 @@
 accounts, your stock and your buyer conversations from a terminal, a script or a CI job. It is a native executable for
 macOS, Linux and Windows, built with Kotlin Multiplatform on the ControlResell Kotlin SDK. No JVM is required.
 
-The commands below describe the first release, 1.0.0. Releases are listed on the [GitHub releases page](https://github.com/controlresell/cli/releases).
+The commands below describe release 1.2.0. Releases are listed on the [GitHub releases page](https://github.com/controlresell/cli/releases).
 
 ## Install
 
@@ -45,7 +45,7 @@ step. To undo it, delete `~/.local/bin/cr` (macOS/Linux) or remove the launcher 
 ## Log in
 
 Create an API key in the ControlResell app, with the scopes of the commands you use (`accounts:read`, `items:read`,
-`conversations:read`, `orders:read`, `customers:read`, `webhooks:read`, and `items:write`, `conversations:write`, `webhooks:write` for the commands that change something; a missing scope makes the command exit with 3). Keys start with `cr_`. Pass it on standard input. It is checked with the API before it is
+`conversations:read`, `orders:read`, `customers:read`, `webhooks:read`, and `items:write`, `conversations:write`, `orders:write`, `accounts:write`, `accounts:delete`, `closet_promotion:write`, `subscription:write`, `webhooks:write` for the commands that change something; a missing scope makes the command exit with 3). Keys start with `cr_`. Pass it on standard input. It is checked with the API before it is
 saved, and never appears in your shell history or in the process list:
 
 ```sh
@@ -95,6 +95,57 @@ cr conversations send CONVERSATION_ID --text "Hello!"
 cr conversations offer CONVERSATION_ID --price 12.50 --currency EUR [--transaction TRANSACTION_ID]
 cr files upload FILE [--filename NAME] [--content-type image/jpeg|image/png|image/webp|image/heic|image/heif] [--idempotency-key K]
 cr files get FILE_ID
+cr files import --url https://example.com/photo.jpg [--filename NAME] [--idempotency-key K]
+cr me update [--username NAME] [--language fr]
+cr activity list [--from 2026-10-01T00:00:00Z] [--to ...] [--kind KIND ...] [--account ACCOUNT_ID]
+cr accounts delete ACCOUNT_ID --name NAME [--yes]
+cr accounts unlock ACCOUNT_ID
+cr accounts lift-restriction ACCOUNT_ID
+cr accounts closet-promotion ACCOUNT_ID
+cr accounts closet-promotion-auto ACCOUNT_ID --enabled true|false [--yes]
+cr conversations ai CONVERSATION_ID --enabled true|false
+cr conversations items CONVERSATION_ID
+cr conversations accept-offer CONVERSATION_ID OFFER_ID [--yes]
+cr conversations decline-offer CONVERSATION_ID OFFER_ID [--yes]
+cr conversations shipping-extension get CONVERSATION_ID
+cr conversations shipping-extension request CONVERSATION_ID --order ORDER_ID [--yes]
+cr items analyze ITEM_ID [--information TEXT] [--auto-style] [--language fr] [--yes]
+cr items analysis ITEM_ID
+cr items create-from-photos --photo-id FILE_ID [--photo-id ...] [--information TEXT] [--auto-style] [--language fr]
+cr items ai-analysis-settings get
+cr items ai-analysis-settings update --instructions TEXT --examples-source ITEMS|TEXT [--title-example T ...] [--description-example D ...] [--leboncoin-short-description true|false]
+cr items purchase-prices simulate --rules RULES.json [--offset N] [--limit N]
+cr items purchase-prices apply --rules RULES.json [--item-id ID ... | --batch-size N]
+cr items cancel ITEM_ID --action PUBLISH|REPUBLISH|UPDATE|DELETE --account ACCOUNT_ID [--account ...]
+cr items history ITEM_ID
+cr items delete-listing ITEM_ID LISTING_ID [--yes]
+cr items platform-listing ITEM_ID PLATFORM --price 12.50 [--currency EUR]
+cr items price-estimation get ITEM_ID
+cr items price-estimation simulate ITEM_ID [--brand-id N] [--color-id N ...] [--photo-count N] [--estimated-price P] [--purchase-price P] [...]
+cr items update-listings ITEM_ID [--account ACCOUNT_ID ...] [--include-text] [--include-price] [--scheduled-at T]
+cr ai-photos list --item ITEM_ID
+cr ai-photos get AI_PHOTO_ID
+cr ai-photos create --item ITEM_ID --source-file FILE_ID --type TYPE [--instructions TEXT] [--background-id ID] [--request-id UUID] [--yes]
+cr ai-photos keep AI_PHOTO_ID
+cr ai-photos discard AI_PHOTO_ID
+cr ai-photos offer
+cr ai-photos republication-backgrounds
+cr orders invoice ORDER_ID
+cr orders label-settings get
+cr orders label-settings update --disable-automatic-label-creation true|false --drop-off-type MAILBOX|PICKUP_POINT --title-type ITEM_NAME|SKU|BOTH|NONE
+cr saved-filters list
+cr saved-filters create [--platform P ...] [--account A ...] [--transaction-type SALE|PURCHASE] [--category-id N ...] [--brand-id N ...] [--size-id N ...] [--label-id N ...] [--min-price P] [--max-price P] [--min-favorites N] [--max-favorites N] [--min-views N] [--max-views N] [--purchased-from T] [--purchased-to T] [--sold-from T] [--sold-to T] [--time-range 08:00-12:00 ...]
+cr saved-filters update SAVED_FILTER_ID [the same criteria as create; they replace the whole filter]
+cr saved-filters delete SAVED_FILTER_ID [--yes]
+cr notifications settings get
+cr notifications settings update [--switch SOLD_ITEM=false ...] [--daily-recap-hour 0|20|21|22|23] [--account ACCOUNT_ID ... | --no-accounts]
+cr goals get
+cr goals update [--monthly-revenue 2500] [--daily-publications 20]
+cr subscription get
+cr subscription cancel --reason REASON [--comment C] [--competitor C] [--missing-feature F] [--yes]
+cr subscription undo-cancellation
+cr subscription pause --months 1|2 [--yes]
+cr subscription resume [--yes]
 cr webhooks list
 cr webhooks get ENDPOINT_ID
 cr webhooks create --url https://example.com/hooks --event item.sold [--event ...] [--description D] [--payload light|full]
@@ -113,17 +164,20 @@ cr version
 
 ### Writing
 
-The write commands need a key with a write scope: `items:write` for `cr items create|update|publish|price-drop|republish|delete`,
-`conversations:write` for `cr conversations send|offer`. They act on your real marketplace accounts: the publication, price drop and republication run
+The write commands need a key with a write scope: `items:write` for `cr items create|update|publish|price-drop|republish|delete|analyze|create-from-photos|cancel|delete-listing|platform-listing|update-listings|ai-analysis-settings update|purchase-prices apply`, `cr ai-photos create|keep|discard`, `cr files import`, `cr me update`, `cr goals update`, `cr notifications settings update`, `cr orders label-settings update` and `cr saved-filters create|update|delete`,
+`conversations:write` for `cr conversations send|offer|ai|accept-offer|decline-offer|shipping-extension request`, `orders:write` for `cr orders invoice`, `accounts:write` for `cr accounts unlock|lift-restriction`, `accounts:delete` for `cr accounts delete`, `closet_promotion:write` for `cr accounts closet-promotion-auto` and `subscription:write` for `cr subscription cancel|undo-cancellation|pause|resume`. They act on your real marketplace accounts: the publication, price drop and republication run
 in your accounts' browsers, a message or an offer reaches the buyer. Read what you are about to send.
 
 - `cr items delete` asks `[y/N]` on standard error before deleting, and deleting cannot be undone. Pass `--yes` to skip
   the question in a script; with no input to answer it (a closed standard input) and no `--yes`, it exits with 2 and does
   nothing. An item still online is refused by the API (`item_still_listed`, exit 7).
+- Besides `cr items delete`, these commands ask `[y/N]` on standard error first, with the same `--yes` and the same behavior without input, because what they do cannot be undone or is billed: `cr accounts delete`, `cr items delete-listing`, `cr saved-filters delete`, `cr conversations accept-offer|decline-offer|shipping-extension request`, `cr subscription cancel|pause|resume`, `cr items analyze` (one of your plan's AI analyses), `cr ai-photos create` (AI credits) and `cr accounts closet-promotion-auto` when it switches the automatic Vitrine on (`--enabled true`; switching it off asks nothing). `cr accounts delete` also needs `--name`, the account's name letter for letter, as `cr accounts get` shows it.
+- `cr items purchase-prices simulate|apply --rules FILE` reads the grid from a JSON file: an array of rules, such as `[{"name": "Shirts", "allOf": [["shirt", "t-shirt"]], "noneOf": ["sport"], "price": {"amount": "3.00", "currency": "EUR"}}]`. A rule matches an item whose name holds at least one term of every group of `allOf` and no term of `noneOf`; the first matching rule wins and only empty purchase prices are written. Simulate first; `apply` writes the next batch, so run it again until `remaining` is 0.
+- `cr goals update`, `cr items platform-listing` and the other merge-patch commands send the values you give; taking a value back to empty (a goal, a marketplace price) is not available from the CLI yet.
 - `cr items update` changes the item in ControlResell only, not its listings on the marketplaces; a list you give (`--label`, `--color-id`, `--photo-id`, `--material-id`, `--enum`, `--attribute`, `--custom-field`) replaces the whole list, and clearing a field is not available from the CLI yet.
 - `cr files upload` sends a photo (jpeg, png, webp, heic or heif, at most 20 MiB) and prints its id, which `cr items create|update --photo-id ID` then uses; it needs `items:write`, and `cr files get` needs `items:read` (its status is `PENDING` until the bytes are stored).
 - `--scheduled-at T` on `publish`, `price-drop` and `republish` runs the action at that ISO-8601 instant (with its offset, at most 30 days ahead) instead of now; without it the action runs now.
-- Every write that creates something (`create`, `publish`, `price-drop`, `republish`, `send`, `offer`, `files upload`) carries an `Idempotency-Key`, random by default. Pass `--idempotency-key KEY` (1 to 255 characters) to
+- Every write that creates something (`create`, `publish`, `price-drop`, `republish`, `send`, `offer`, `files upload`, `files import`, `analyze`, `cancel`, `update-listings`, `ai-photos create|keep|discard`, `orders invoice`, `saved-filters create`, `shipping-extension request`, `purchase-prices apply`) carries an `Idempotency-Key`, random by default. Pass `--idempotency-key KEY` (1 to 255 characters) to
   retry a command safely: the API answers the first response again instead of writing twice.
 
 Every command accepts `--help`. Read commands print a table or a summary; `--json` prints the API's JSON response
@@ -183,11 +237,10 @@ downloaded release by hand, without login or network access.
 
 ## Build from source
 
-Use JDK 21 and the checked-in Gradle wrapper. Until the Kotlin SDK is on Maven Central, publish it to your local Maven
-repository first:
+Use JDK 21 and the checked-in Gradle wrapper. The CLI depends on the ControlResell Kotlin SDK
+(`com.controlresell:kotlin-sdk`, version pinned in `gradle/libs.versions.toml`) from Maven Central:
 
 ```sh
-scripts/publish-sdk-locally.sh
 ./gradlew :cli:jvmTest
 ./gradlew :cli:linkReleaseExecutableMacosArm64   # or LinuxX64, LinuxArm64, MingwX64
 python3 scripts/smoke-native.py --binary cli/build/bin/macosArm64/releaseExecutable/cr.kexe

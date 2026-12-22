@@ -25,10 +25,40 @@ ITEMS = [{'id': n, 'name': f'Item {n}', 'photos': [{'id': f'photo_{n}', 'index':
 LISTINGS = [{'id': 'lst_1', 'itemId': 1, 'accountId': 'acc_1', 'platformId': '9001', 'url': 'https://example.com/items/9001',
              'price': {'amount': '1.50', 'currency': 'EUR'}, 'status': 'ONLINE',
              'publishedAt': '2026-10-01T11:00:00Z', 'updatedAt': '2026-10-01T11:00:00Z'}]
-CONVERSATIONS = [{'id': f'conv_{n}', 'accountId': 'acc_1', 'unread': n == 1, 'pinned': False,
+CONVERSATIONS = [{'id': f'conv_{n}', 'accountId': 'acc_1', 'unread': n == 1, 'pinned': False, 'aiEnabled': n == 2,
                   'updatedAt': '2026-10-03T09:00:00Z', 'buyerLogin': f'buyer{n}'} for n in range(1, 3)]
 MESSAGES = [{'id': f'msg_{n}', 'conversationId': 'conv_1', 'author': 'BUYER', 'type': 'MESSAGE', 'status': 'SENT',
              'createdAt': '2026-10-03T09:00:00Z', 'body': f'Hello {n}'} for n in range(1, 4)]
+ACTIVITY = [{'id': f'evt_{n}', 'kind': 'PUBLICATION', 'status': 'DONE', 'at': '2026-10-03T09:00:00Z', 'accountId': 'acc_1',
+             'item': {'id': n, 'title': f'Item {n}', 'price': {'amount': f'{n}.50', 'currency': 'EUR'}}} for n in range(1, 4)]
+AI_PHOTO = {'id': 'aip_1', 'itemId': 1, 'sourceFileId': 'file_1', 'type': 'CUTOUT', 'credits': 2, 'status': 'DELIVERED',
+            'aiGenerated': True, 'conditionChecked': True, 'createdAt': '2026-10-03T09:00:00Z',
+            'photo': {'id': 'file_2', 'url': 'https://example.com/photos/ai.jpg', 'createdAt': '2026-10-03T09:01:00Z', 'status': 'CONFIRMED'}}
+AI_PHOTOS = [AI_PHOTO, dict(AI_PHOTO, id='aip_2', type='WORN', status='SENT', photo=None)]
+AI_PHOTO_OFFER = {'types': [{'type': 'CUTOUT', 'credits': 2, 'aiGenerated': True, 'worn': False, 'available': True}], 'consentGiven': True}
+BACKGROUNDS = [{'id': 'bg_1', 'name': 'Wooden floor', 'imageUrl': 'https://example.com/backgrounds/1.jpg', 'category': 'floor'}]
+CLOSET_PROMOTION = {'accountId': 'acc_1', 'active': False, 'auto': True, 'autoAllowed': True, 'pending': False, 'canBuy': True,
+                    'history': [{'source': 'AUTO', 'status': 'ENDED', 'requestedAt': '2026-09-01T10:00:00Z',
+                                 'paidPrice': {'amount': '3.00', 'currency': 'EUR'}, 'discountPercent': 10}]}
+CONVERSATION_ITEMS = [{'id': 1, 'name': 'Item 1', 'sold': False, 'transactionIds': ['tr_1'], 'price': {'amount': '1.50', 'currency': 'EUR'}}]
+SHIPPING_EXTENSION = {'state': 'AVAILABLE', 'orderId': 'ord_1'}
+GOALS = {'monthlyRevenue': {'amount': '2500.00', 'currency': 'EUR'}, 'dailyPublications': 20, 'updatedAt': '2026-10-01T10:00:00Z'}
+AI_ANALYSIS_SETTINGS = {'instructions': 'Short titles.', 'examplesSource': 'ITEMS', 'titleExamples': [], 'descriptionExamples': [],
+                        'leboncoinShortDescription': False}
+ITEM_ANALYSIS = {'itemId': 1, 'status': 'COMPLETED', 'analysisId': 'ana_1'}
+ITEM_HISTORY = [{'id': f'his_{n}', 'itemId': 1, 'type': 'PUBLISH', 'createdAt': '2026-10-01T11:00:00Z', 'accountId': 'acc_1',
+                 'platform': 'VINTED'} for n in range(1, 4)]
+PRICE_ESTIMATION = {'itemId': 1, 'estimation': {'listingPrice': {'amount': '12.00', 'currency': 'EUR'}, 'netPrice': {'amount': '11.00', 'currency': 'EUR'},
+                                               'fromModel': True, 'evaluatedPrice': {'amount': '12.50', 'currency': 'EUR'},
+                                               'priceRange': {'min': {'amount': '10.00', 'currency': 'EUR'}, 'max': {'amount': '15.00', 'currency': 'EUR'}},
+                                               'saleProbability30d': 0.62}}
+NOTIFICATION_SETTINGS = {'switches': {'SOLD_ITEM': True, 'NEW_MESSAGE': False}, 'dailyRecapHour': 0, 'accountIds': None}
+LABEL_SETTINGS = {'disableAutomaticLabelCreation': False, 'dropOffType': 'MAILBOX', 'titleType': 'ITEM_NAME'}
+SAVED_FILTERS = [{'id': 'flt_1', 'criteria': {'platforms': ['VINTED'], 'estimatedPrice': {'min': {'amount': '5.00', 'currency': 'EUR'}}}}]
+SUBSCRIPTION = {'state': 'ACTIVE', 'currentPeriodEnd': '2026-11-01T00:00:00Z', 'billingInterval': 'MONTH',
+                'renewalAmount': {'amount': '29.00', 'currency': 'EUR'}, 'plans': [{'id': 1, 'name': 'Business', 'quantity': 1}],
+                'limits': [{'name': 'AI_LISTINGS', 'used': 3, 'included': 100, 'period': 'MONTH'}],
+                'features': [{'name': 'AUTOMATIC_MESSAGES', 'included': True}]}
 
 
 def error(status, code, message):
@@ -52,6 +82,41 @@ def route(path, query):
         return 200, ME
     if path == '/accounts':
         return page(ACCOUNTS, query)
+    if path.endswith('/closet-promotion'):
+        return 200, CLOSET_PROMOTION
+    if path == '/activity':
+        return page(ACTIVITY, query)
+    if path == '/ai-photos':
+        return page(AI_PHOTOS, query)
+    if path == '/ai-photos/offer':
+        return 200, AI_PHOTO_OFFER
+    if path == '/ai-photos/republication-backgrounds':
+        return page(BACKGROUNDS, query)
+    if path.startswith('/ai-photos/'):
+        found = [p for p in AI_PHOTOS if p['id'] == path.split('/')[2]]
+        return (200, found[0]) if found else error(404, 'ai_photo_not_found', 'No such AI photo.')
+    if path == '/goals':
+        return 200, GOALS
+    if path == '/notifications/settings':
+        return 200, NOTIFICATION_SETTINGS
+    if path == '/orders/label-settings':
+        return 200, LABEL_SETTINGS
+    if path == '/saved-filters':
+        return page(SAVED_FILTERS, query)
+    if path == '/subscription':
+        return 200, SUBSCRIPTION
+    if path == '/items/ai-analysis-settings':
+        return 200, AI_ANALYSIS_SETTINGS
+    if path.endswith('/analysis'):
+        return 200, ITEM_ANALYSIS
+    if path.endswith('/history'):
+        return page(ITEM_HISTORY, query)
+    if path.endswith('/price-estimation'):
+        return 200, PRICE_ESTIMATION
+    if path.endswith('/shipping-extension'):
+        return 200, SHIPPING_EXTENSION
+    if path.startswith('/conversations/') and path.endswith('/items'):
+        return 200, {'data': CONVERSATION_ITEMS, 'nextCursor': None}
     if path.startswith('/accounts/'):
         found = [a for a in ACCOUNTS if a['id'] == path.split('/')[2]]
         return (200, found[0]) if found else error(404, 'account_not_found', 'No such account.')
@@ -95,6 +160,23 @@ def snapshot():
         'conversationPage': get('/conversations'),
         'conversation': get('/conversations/conv_1'),
         'messagePage': get('/conversations/conv_1/messages'),
+        'activityPage': get('/activity'),
+        'aiPhotoPage': get('/ai-photos'),
+        'aiPhoto': get('/ai-photos/aip_1'),
+        'aiPhotoOffer': get('/ai-photos/offer'),
+        'backgroundPage': get('/ai-photos/republication-backgrounds'),
+        'closetPromotion': get('/accounts/acc_1/closet-promotion'),
+        'conversationItemPage': get('/conversations/conv_1/items'),
+        'shippingExtension': get('/conversations/conv_1/shipping-extension'),
+        'goals': get('/goals'),
+        'aiAnalysisSettings': get('/items/ai-analysis-settings'),
+        'itemAnalysis': get('/items/1/analysis'),
+        'itemHistoryPage': get('/items/1/history'),
+        'priceEstimation': get('/items/1/price-estimation'),
+        'notificationSettings': get('/notifications/settings'),
+        'labelSettings': get('/orders/label-settings'),
+        'savedFilterPage': get('/saved-filters'),
+        'subscription': get('/subscription'),
         'errors': [route(PREFIX + path, {})[1] for path in ('/items/999', '/items/402', '/items/429', '/nowhere')]
                   + [error(401, 'invalid_token', 'The API key is invalid or revoked.')[1]],
     }

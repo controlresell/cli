@@ -2,6 +2,7 @@ package com.controlresell.cli
 
 import io.ktor.http.*
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
 import kotlin.test.*
 
@@ -61,5 +62,31 @@ class FilesCommandsTest {
         assertContains(ok.stdout, "CONFIRMED")
         assertEquals(4, cli.run("files", "get", "f_2").code)
         assertContains(cli.run("files", "get", "f_1", "--json").stdout, "\"status\"")
+    }
+
+    @Test fun `files import sends the address and the name with an idempotency key and prints the file`() = runTest {
+        val cli = signedIn()
+        cli.on(HttpMethod.Post, "/api/public/v1/files/import", status = 201, body = file)
+        val result = cli.run("files", "import", "--url", "https://example.com/a.jpg", "--filename", "jacket.jpg", "--idempotency-key", "k-1")
+        assertEquals(0, result.code, result.stderr)
+        assertContains(result.stdout, "f_1")
+        val request = cli.requests.single()
+        assertEquals("https://example.com/a.jpg", request.sentJson()["url"]!!.jsonPrimitive.content)
+        assertEquals("jacket.jpg", request.sentJson()["filename"]!!.jsonPrimitive.content)
+        assertEquals("k-1", request.headers["Idempotency-Key"])
+        assertEquals("$file\n", cli.run("files", "import", "--url", "HTTPS://example.com/b.jpg", "--json").stdout)
+        assertFalse("filename" in cli.requests.last().sentJson())
+    }
+
+    @Test fun `files import refuses a typo before anything is sent, and a refused address exits with 7`() = runTest {
+        val cli = signedIn()
+        assertEquals(ExitCode.USAGE, cli.run("files", "import").code)
+        assertEquals(ExitCode.USAGE, cli.run("files", "import", "--url", "http://example.com/a.jpg").code)
+        assertEquals(ExitCode.USAGE, cli.run("files", "import", "--url", "https://example.com/a.jpg", "--filename", "").code)
+        assertEquals(ExitCode.USAGE, cli.run("files", "import", "--url", "https://").code)
+        assertEquals(ExitCode.USAGE, cli.run("files", "import", "--url", "https://example.com/a.jpg", "--filename", "  ").code)
+        assertTrue(cli.requests.isEmpty())
+        cli.on(HttpMethod.Post, "/api/public/v1/files/import", status = 422, body = CliHarness.error("file_import_refused", "Refused"))
+        assertEquals(ExitCode.REFUSED, cli.run("files", "import", "--url", "https://10.0.0.1/a.jpg").code)
     }
 }
